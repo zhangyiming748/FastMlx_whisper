@@ -8,6 +8,7 @@
 # 用法：
 #   .\batchWhisper.ps1                         # 默认处理当前目录，语言 de
 #   .\batchWhisper.ps1 D:\Movies ja            # 处理 D:\Movies，语言日语
+#   .\batchWhisper.ps1 D:\Movies auto          # 语言未知时自动识别
 #   .\batchWhisper.ps1 . en large-v3-turbo     # 使用 large-v3-turbo 模型
 #   .\batchWhisper.ps1 . ja large-v3 cpu       # 强制使用 CPU 推理
 #
@@ -95,6 +96,7 @@ Write-Host "推理设备: $Device（compute_type=$computeType）"
 # ----------------------------------------------------------------------------
 # 语言开关 —— 换语言只改运行参数，无需再动其他地方。
 #   de = 德语   es = 西班牙语   en = 英语   yue = 粤语   ja = 日语
+#   auto = 自动识别（不知道视频是什么语言时用，不使用母语提示词）
 # ----------------------------------------------------------------------------
 switch ($LangCode) {
     "de" {
@@ -112,13 +114,22 @@ switch ($LangCode) {
     "ja" {
         $initialPrompt = "日本語の映画の会話です。あいづちや感動詞（あー、うーん、ええと、ん等）や、伸ばす発音も省略せずそのまま文字起こししてください。句点や読点など自然な日本語の句読点を使ってください。"
     }
+    "auto" {
+        # 自动识别语言：不传 --language，也不注入母语提示词
+        $initialPrompt = $null
+    }
     default {
-        Write-Error "不支持的语言代码: '$LangCode'（可选：de 德语 / es 西班牙语 / en 英语 / yue 粤语 / ja 日语）"
+        Write-Error "不支持的语言代码: '$LangCode'（可选：de 德语 / es 西班牙语 / en 英语 / yue 粤语 / ja 日语 / auto 自动识别）"
         exit 1
     }
 }
 
-Write-Host "语言开关 LANG_CODE=$LangCode，已自动选用对应初始提示词。"
+if ($LangCode -eq "auto") {
+    Write-Host "语言开关 LANG_CODE=auto，将自动识别语言（不使用母语提示词）。"
+}
+else {
+    Write-Host "语言开关 LANG_CODE=$LangCode，已自动选用对应初始提示词。"
+}
 
 # ----------------------------------------------------------------------------
 # 递归查找 .mp4 / .mkv / .wav
@@ -141,7 +152,6 @@ foreach ($fileItem in $mediaFiles) {
     $whisperArgs = @(
         $file
         "--model", $Model
-        "--language", $LangCode
         "--task", "transcribe"
         "--output_format", "srt"
         "--output_dir", $outputDir
@@ -149,7 +159,6 @@ foreach ($fileItem in $mediaFiles) {
         "--word_timestamps", "True"
         "--max_line_width", "14"
         "--max_line_count", "1"
-        "--initial_prompt", $initialPrompt
         "--condition_on_previous_text", "False"
         "--hallucination_silence_threshold", "2.0"
         "--compression_ratio_threshold", "2.4"
@@ -160,6 +169,13 @@ foreach ($fileItem in $mediaFiles) {
         "--device", $Device
         "--compute_type", $computeType
     )
+
+    if ($LangCode -ne "auto") {
+        $whisperArgs += @("--language", $LangCode)
+    }
+    if ($initialPrompt) {
+        $whisperArgs += @("--initial_prompt", $initialPrompt)
+    }
 
     & $whisper @whisperArgs
 

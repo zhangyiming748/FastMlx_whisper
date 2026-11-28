@@ -73,6 +73,11 @@ CUDA devices 1
 
 - 把 `"D:\视频文件夹"` 换成你存放视频的实际文件夹路径
 - 把 `ja` 换成视频的说话语言（见下方语言代码表）
+- **不知道视频是什么语言时，把语言写成 `auto`**，程序会自己识别：
+
+```powershell
+.\batchWhisper.ps1 "D:\视频文件夹" auto
+```
 
 运行时会显示实际使用的设备（`cuda` = 显卡 / `cpu` = CPU）。想中途停止按 `Ctrl + C`。
 
@@ -83,6 +88,9 @@ CUDA devices 1
 ```powershell
 # 处理 D:\Movies 下所有视频，日语
 .\batchWhisper.ps1 "D:\Movies" ja
+
+# 不确定语言，交给程序自动识别
+.\batchWhisper.ps1 "D:\Movies" auto
 
 # 英语视频，用速度更快的模型
 .\batchWhisper.ps1 "D:\Movies" en large-v3-turbo
@@ -100,7 +108,7 @@ CUDA devices 1
 | 参数 | 默认值 | 说明 |
 |---|---|---|
 | 视频文件夹 | 当前目录 | 支持 `.mp4` `.mkv` `.wav`，含子文件夹 |
-| 语言 | `de` | 见下方语言代码表 |
+| 语言 | `de` | 见下方语言代码表；不知道语言时用 `auto` |
 | 模型 | `large-v3` | 日常推荐 `large-v3-turbo`（快 2~3 倍，精度略低） |
 | 设备 | `auto` | `auto` 自动选择 / `cuda` 强制显卡 / `cpu` 强制 CPU |
 
@@ -113,6 +121,11 @@ CUDA devices 1
 | `en` | 英语 |
 | `yue` | 粤语 |
 | `ja` | 日语 |
+| `auto` | 自动识别（不知道语言时用） |
+
+> `auto` 会先听开头最多 30 秒来判断语言，再整段转写。判断结果会打印在屏幕上
+> （`Detected language 'Japanese' ...`）。如果开头是纯音乐、静音或多人混杂语言，可能判断失误，
+> 这时改成手动指定语言更稳妥。另外 `auto` 不会使用各语言的专用提示词，标点与语气词的效果会略弱于手动指定。
 
 ---
 
