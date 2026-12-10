@@ -3,19 +3,19 @@
 # 批量视频字幕脚本 —— Windows + NVIDIA CUDA 版
 #
 # 后端：faster-whisper（通过 whisper-ctranslate2 CLI）
-# 依赖：仓库根目录下的 .venv 虚拟环境
+# 依赖：仓库根目录下的 venv 虚拟环境
 #
-# 用法：
+# 用法（第 1 个参数必填，其余全部可选）：
+#   .\batchWhisper.ps1 <目录> [语言] [模型] [设备]
 #   .\batchWhisper.ps1                         # 默认处理当前目录，语言 de
 #   .\batchWhisper.ps1 D:\Movies ja            # 处理 D:\Movies，语言日语
 #   .\batchWhisper.ps1 D:\Movies auto          # 语言未知时自动识别
 #   .\batchWhisper.ps1 . en large-v3-turbo     # 使用 large-v3-turbo 模型
-#   .\batchWhisper.ps1 . ja large-v3 cpu       # 强制使用 CPU 推理
 #
-# 设备（第 4 个参数）：
-#   auto = 默认。检测到可用 CUDA 显卡就用 GPU，否则自动退回 CPU
-#   cuda = 强制 GPU（float16）
-#   cpu  = 强制 CPU（int8）
+# 设备（第 4 个参数，平时【不需要指定】）：
+#   auto = 默认行为。优先用 NVIDIA CUDA，检测不到显卡时自动降级 CPU，无需手动指定
+#   cuda = 强制 GPU（float16），显卡驱动异常时手动排除故障用
+#   cpu  = 强制 CPU（int8），调试用
 # ============================================================================
 
 param(
@@ -45,20 +45,20 @@ if (-not $env:HF_ENDPOINT) {
 }
 
 # ----------------------------------------------------------------------------
-# 定位 whisper-ctranslate2 可执行文件（使用仓库自带 .venv）
+# 定位 whisper-ctranslate2 可执行文件（使用仓库自带 venv）
 # ----------------------------------------------------------------------------
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
-$whisper = Join-Path $scriptDir ".venv\Scripts\whisper-ctranslate2.exe"
+$whisper = Join-Path $scriptDir "venv\Scripts\whisper-ctranslate2.exe"
 
 if (-not (Test-Path $whisper)) {
-    Write-Error "未找到 $whisper。请先创建 .venv 并安装依赖：py -3.12 -m venv .venv && .venv\Scripts\pip install -r requirements-windows.txt"
+    Write-Error "未找到 $whisper。请先创建 venv 并安装依赖：py -3.12 -m venv venv && venv\Scripts\pip install -r requirements-windows.txt"
     exit 1
 }
 
 # ----------------------------------------------------------------------------
 # 把 pip 安装的 CUDA runtime DLL 目录加入 PATH，否则 CTranslate2 找不到 cublas64_12.dll
 # ----------------------------------------------------------------------------
-$sitePackages = Join-Path $scriptDir ".venv\Lib\site-packages"
+$sitePackages = Join-Path $scriptDir "venv\Lib\site-packages"
 $cudaBinDirs = @(
     Join-Path $sitePackages "nvidia\cublas\bin"
     Join-Path $sitePackages "nvidia\cudnn\bin"
@@ -72,7 +72,7 @@ if ($cudaBinDirs) {
 # ----------------------------------------------------------------------------
 # 设备自动检测：有可用 CUDA 显卡用 GPU，否则退回 CPU
 # ----------------------------------------------------------------------------
-$pythonExe = Join-Path $scriptDir ".venv\Scripts\python.exe"
+$pythonExe = Join-Path $scriptDir "venv\Scripts\python.exe"
 
 if ($Device -eq "auto") {
     $cudaCount = & $pythonExe -c "import ctranslate2; print(ctranslate2.get_cuda_device_count())" 2>$null

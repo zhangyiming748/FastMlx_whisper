@@ -24,10 +24,10 @@ function Step([string]$text) {
 Step "Python version"
 python --version
 
-$py = Join-Path $root ".venv\Scripts\python.exe"
+$py = Join-Path $root "venv\Scripts\python.exe"
 if (-not (Test-Path $py)) {
-    Step "Creating virtual environment .venv"
-    python -m venv .venv
+    Step "Creating virtual environment venv"
+    python -m venv venv
 }
 
 Step "Upgrading pip"
@@ -56,7 +56,7 @@ if ($CpuOnly) {
 # pyyaml has no wheel for Python 3.15 and its sdist needs MSVC. The sdist
 # ships a complete pure-python implementation under lib/yaml; copy it in.
 Step "Installing pure-python pyyaml"
-$yamlDir = Join-Path $root ".venv\Lib\site-packages\yaml"
+$yamlDir = Join-Path $root "venv\Lib\site-packages\yaml"
 if (-not (Test-Path (Join-Path $yamlDir "__init__.py"))) {
     $meta = Invoke-RestMethod "https://pypi.org/pypi/pyyaml/6.0.3/json"
     $sdist = ($meta.urls | Where-Object { $_.packagetype -eq "sdist" }).url

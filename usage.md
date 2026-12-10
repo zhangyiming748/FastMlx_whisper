@@ -1,16 +1,77 @@
-# 使用说明（Windows 版）
+# 使用说明
 
 本工具用于**批量给视频生成字幕（.srt 文件）**。把视频放在一个文件夹里，运行一条命令，
 即可在每个视频旁边生成同名的 `.srt` 字幕文件。
 
-支持两种机器，无需任何配置区分：
+双平台实现，用法一致（只有安装方式不同）：
 
-- 带 NVIDIA 显卡的电脑 → 自动用显卡加速
-- 普通电脑（无独立显卡）→ 自动用 CPU 运行
+| 平台 | 后端 | 一键安装 | 批量脚本 |
+|---|---|---|---|
+| macOS（Apple Silicon） | mlx-whisper | `./install-mac.sh` | `batchWhisper.sh` |
+| Windows（NVIDIA CUDA / CPU） | faster-whisper | `.\install-windows.ps1` | `batchWhisper.ps1` |
 
 ---
 
-## 一、准备条件
+## 一、macOS（Apple Silicon）
+
+### 1. 准备条件
+
+| 项目 | 要求 |
+|---|---|
+| 电脑 | Apple M 系列芯片 |
+| 系统 | macOS 13 及以上 |
+| Python | 3.9+（`python3 --version` 能输出版本即可） |
+| ffmpeg | 必需，用于解码 mp4/mkv |
+| Homebrew | 用于安装 ffmpeg |
+
+检查与补装（终端执行）：
+
+```bash
+python3 --version        # 能输出版本号即可
+brew install ffmpeg      # 没有 ffmpeg 时执行
+```
+
+### 2. 安装（只需一次）
+
+```bash
+cd 本工具文件夹
+./install-mac.sh
+```
+
+脚本自动完成：创建 venv → 清华源安装依赖 → 检查 ffmpeg → 验证安装。
+结尾看到 `mlx_whisper OK` 即成功。
+
+### 3. 生成字幕
+
+```bash
+# 处理当前目录下所有视频，日语
+./batchWhisper.sh . ja
+
+# 处理指定文件夹，粤语
+./batchWhisper.sh ~/Movies yue
+```
+
+参数说明（位置参数，顺序固定）：
+
+```bash
+./batchWhisper.sh [视频文件夹] [语言]
+```
+
+| 参数 | 默认值 | 说明 |
+|---|---|---|
+| 视频文件夹 | 当前目录 `.` | 支持 `.mp4` `.mkv` `.wav`，含子文件夹 |
+| 语言 | `de` | 见下方语言代码表 |
+
+> macOS 版模型固定使用 `mlx-community/whisper-large-v3-mlx`，写在 `batchWhisper.sh` 内；
+> 如需换模型（如 turbo），编辑脚本中 `--model` 一行即可。
+
+macOS 只有 Apple GPU 一种推理方式，无需指定设备。
+
+---
+
+## 二、Windows
+
+### 1. 准备条件
 
 | 项目 | 要求 |
 |---|---|
@@ -36,9 +97,7 @@ ffmpeg -version
 winget install --id Gyan.FFmpeg --exact --accept-package-agreements --accept-source-agreements
 ```
 
----
-
-## 二、安装（只需一次）
+### 2. 安装（只需一次）
 
 1. 打开本工具文件夹（能看到 `install-windows.ps1` 的那一层）
 2. 点击文件夹窗口顶部的地址栏，输入 `powershell` 后按回车
@@ -61,29 +120,7 @@ CUDA devices 1
 - `CUDA devices 1`（或更大）→ 将使用显卡加速
 - `CUDA devices 0` → 将使用 CPU（无显卡电脑的正常结果）
 
----
-
-## 三、生成字幕
-
-在同一个 PowerShell 窗口中执行：
-
-```powershell
-.\batchWhisper.ps1 "D:\视频文件夹" ja
-```
-
-- 把 `"D:\视频文件夹"` 换成你存放视频的实际文件夹路径
-- 把 `ja` 换成视频的说话语言（见下方语言代码表）
-- **不知道视频是什么语言时，把语言写成 `auto`**，程序会自己识别：
-
-```powershell
-.\batchWhisper.ps1 "D:\视频文件夹" auto
-```
-
-运行时会显示实际使用的设备（`cuda` = 显卡 / `cpu` = CPU）。想中途停止按 `Ctrl + C`。
-
-**首次使用某个模型时会先自动下载模型**（几百 MB ~ 3 GB，只下载一次），之后不再联网。
-
-### 常用示例
+### 3. 生成字幕
 
 ```powershell
 # 处理 D:\Movies 下所有视频，日语
@@ -99,7 +136,7 @@ CUDA devices 1
 .\batchWhisper.ps1 "D:\Movies" en small cpu
 ```
 
-### 参数说明
+参数说明（位置参数，顺序固定）：
 
 ```powershell
 .\batchWhisper.ps1 [视频文件夹] [语言] [模型] [设备]
@@ -107,12 +144,18 @@ CUDA devices 1
 
 | 参数 | 默认值 | 说明 |
 |---|---|---|
-| 视频文件夹 | 当前目录 | 支持 `.mp4` `.mkv` `.wav`，含子文件夹 |
+| 视频文件夹 | 当前目录 | 支持 `.mp4` `.mkv` `.wav` `.wmv`，含子文件夹 |
 | 语言 | `de` | 见下方语言代码表；不知道语言时用 `auto` |
 | 模型 | `large-v3` | 日常推荐 `large-v3-turbo`（快 2~3 倍，精度略低） |
-| 设备 | `auto` | `auto` 自动选择 / `cuda` 强制显卡 / `cpu` 强制 CPU |
+| 设备 | `auto` | 默认自动：有 NVIDIA 卡走 CUDA，无卡降级 CPU；也可 `cuda` / `cpu` 强制指定 |
 
-**语言代码：**
+运行时会显示实际使用的设备（`cuda` = 显卡 / `cpu` = CPU）。想中途停止按 `Ctrl + C`。
+
+---
+
+## 三、通用说明
+
+### 语言代码
 
 | 代码 | 语言 |
 |---|---|
@@ -121,30 +164,61 @@ CUDA devices 1
 | `en` | 英语 |
 | `yue` | 粤语 |
 | `ja` | 日语 |
-| `auto` | 自动识别（不知道语言时用） |
+| `auto` | 自动识别（**仅 Windows 版支持**；macOS 版需手动指定语言） |
 
-> `auto` 会先听开头最多 30 秒来判断语言，再整段转写。判断结果会打印在屏幕上
-> （`Detected language 'Japanese' ...`）。如果开头是纯音乐、静音或多人混杂语言，可能判断失误，
-> 这时改成手动指定语言更稳妥。另外 `auto` 不会使用各语言的专用提示词，标点与语气词的效果会略弱于手动指定。
+> `auto` 会先听开头最多 30 秒来判断语言，再整段转写，判断结果会打印在屏幕上。
+> 如果开头是纯音乐、静音或多人混杂语言，可能判断失误，这时手动指定语言更稳妥。
+> 另外 `auto` 不会使用各语言的专用提示词，标点与语气词的效果会略弱于手动指定。
 
----
-
-## 四、输出结果
+### 输出结果
 
 字幕生成在**视频所在文件夹**，与视频同名：
 
 ```
-D:\Movies\movie01.mkv
-D:\Movies\movie01.srt   ← 生成的字幕
+/movie01.mkv
+/movie01.srt   ← 生成的字幕
 ```
 
 > 注意：同名 `.srt` 会被覆盖。如果您手工修改过字幕，重跑前请先备份。
 
+### 模型下载
+
+首次使用某个模型时会先自动下载模型（几百 MB ~ 3 GB，只下载一次），之后不再联网。
+两个平台的脚本都已默认走国内镜像 `hf-mirror.com`；如需自定义，运行前设置环境变量 `HF_ENDPOINT`。
+
 ---
 
-## 五、常见问题
+## 四、常见问题
 
-### 1. 提示“在此系统上禁止运行脚本”
+### macOS
+
+**1. 提示 `command not found: ffmpeg`**
+
+```bash
+brew install ffmpeg
+```
+
+**2. 下载模型报 `SSLError` / 连不上 huggingface.co**
+
+脚本已默认使用国内镜像，通常无需处理。若仍失败：先关闭代理软件重试，
+或手动指定镜像后运行：
+
+```bash
+HF_ENDPOINT=https://hf-mirror.com ./batchWhisper.sh . ja
+```
+
+**3. 安装或运行报错，想彻底重来**
+
+```bash
+rm -rf venv
+./install-mac.sh
+```
+
+只删除本工具的运行环境，不影响系统里的 Python 和其他软件。
+
+### Windows
+
+**1. 提示“在此系统上禁止运行脚本”**
 
 这是 PowerShell 的安全策略限制，执行下面这条放开（只需一次），然后重试：
 
@@ -152,7 +226,7 @@ D:\Movies\movie01.srt   ← 生成的字幕
 Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
 ```
 
-### 2. 报错 `SSLError` / `UNEXPECTED_EOF_WHILE_READING`（下载模型时连不上 huggingface.co）
+**2. 报错 `SSLError` / `UNEXPECTED_EOF_WHILE_READING`（下载模型时连不上 huggingface.co）**
 
 脚本已默认改用国内镜像 `hf-mirror.com`，并让相关域名绕过系统代理，通常无需手动处理。
 如果仍然出现该报错：
@@ -165,7 +239,7 @@ $env:HF_ENDPOINT = "https://hf-mirror.com"
 .\batchWhisper.ps1 "D:\Movies" ja
 ```
 
-### 3. 模型已下载过，运行时仍卡在联网检查
+**3. 模型已下载过，运行时仍卡在联网检查**
 
 强制使用本地缓存（不会联网）：
 
@@ -174,15 +248,13 @@ $env:HF_HUB_OFFLINE = "1"
 .\batchWhisper.ps1 "D:\Movies" ja
 ```
 
-> 模型首次运行时会自动下载到 `C:\Users\<用户名>\.cache\huggingface`，只下载一次。
-
-### 4. 提示显存不足（Out of Memory）
+**4. 提示显存不足（Out of Memory）**
 
 - 换小一点的模型：`.\batchWhisper.ps1 "D:\Movies" ja large-v3-turbo`
 - 关闭占用显存的程序（如浏览器、游戏）
 - 仍不行则强制用 CPU：`.\batchWhisper.ps1 "D:\Movies" ja large-v3-turbo cpu`
 
-### 5. CPU 电脑跑得太慢
+**5. CPU 电脑跑得太慢**
 
 `large-v3` 在 CPU 上非常慢，建议改用 `small` 模型：
 
@@ -190,21 +262,27 @@ $env:HF_HUB_OFFLINE = "1"
 .\batchWhisper.ps1 "D:\Movies" en small cpu
 ```
 
-### 6. 安装或运行报错，想彻底重来
+**6. 安装或运行报错，想彻底重来**
 
 ```powershell
-Remove-Item -Recurse -Force .venv
+Remove-Item -Recurse -Force venv
 .\install-windows.ps1
 ```
 
-这只删除本工具的运行环境，不影响系统里的 Python 和其他软件。
+> 模型缓存位置：Windows 为 `C:\Users\<用户名>\.cache\huggingface`，macOS 为 `~/.cache/huggingface`。
 
 ---
 
-## 六、卸载
+## 五、卸载
 
 删除本工具文件夹即可。如需同时清理下载的模型缓存（约数 GB）：
 
 ```powershell
+# Windows
 Remove-Item -Recurse -Force "$env:USERPROFILE\.cache\huggingface"
+```
+
+```bash
+# macOS（连同 venv 一起删除）
+rm -rf venv ~/.cache/huggingface
 ```

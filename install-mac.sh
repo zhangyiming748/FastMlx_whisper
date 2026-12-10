@@ -24,7 +24,7 @@ if [ -z "$HF_ENDPOINT" ]; then
     echo "模型下载: 使用镜像 $HF_ENDPOINT（可用 HF_ENDPOINT 覆盖）"
 fi
 
-# 创建/复用虚拟环境（macOS 惯例用 venv，Windows 用 .venv）
+# 创建/复用虚拟环境（两个平台统一用 venv 目录名）
 if [ ! -x "venv/bin/python" ]; then
     step "创建虚拟环境 venv"
     python3 -m venv venv
