@@ -27,6 +27,23 @@
 # 指定要处理的目录，默认为当前目录
 TARGET_DIR="${1:-.}"
 
+# ----------------------------------------------------------------------------
+# 网络：直连 huggingface.co 下载模型常被阻断（SSL 错误），系统代理也常导致同样问题。
+# 默认改用国内镜像，并让 HF 相关域名绕过代理（与 batchWhisper.ps1 / install-mac.sh 一致）。
+# 如需自定义，运行前先设置 HF_ENDPOINT，脚本就不会改动网络配置。
+# ----------------------------------------------------------------------------
+if [ -z "$HF_ENDPOINT" ]; then
+    export HF_ENDPOINT="https://hf-mirror.com"
+    hf_bypass="huggingface.co,hf-mirror.com,cdn-lfs.huggingface.co,cdn-lfs.hf.co"
+    if [ -n "$NO_PROXY" ]; then
+        export NO_PROXY="$hf_bypass,$NO_PROXY"
+    else
+        export NO_PROXY="$hf_bypass"
+    fi
+    export no_proxy="$NO_PROXY"
+    echo "模型下载: 使用镜像 $HF_ENDPOINT（可用 HF_ENDPOINT 覆盖）"
+fi
+
 # ============================================================================
 # 语言开关 —— 换语言只改这一处（或运行时用第 2 个参数临时指定），无需再动其他地方。
 #   de = 德语   es = 西班牙语   en = 英语   yue = 粤语   ja = 日语

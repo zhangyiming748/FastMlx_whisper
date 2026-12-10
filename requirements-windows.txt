@@ -1,0 +1,21 @@
+# Windows 专用依赖 —— faster-whisper 方案（配合 batchWhisper.ps1 / install-windows.ps1）
+# macOS 请使用 requirements.txt（MLX 方案）
+# 标准安装适用于 Python 3.11 / 3.12；
+# Python 3.15 缺少 onnxruntime 和 pyyaml 的 wheel，请改用 .\install-windows.ps1 安装。
+
+# faster-whisper 的 CLI 封装，接口兼容 OpenAI Whisper
+whisper-ctranslate2==0.5.8
+faster-whisper==1.2.1
+
+# av 18/19 删除了 faster-whisper 使用的 metadata_errors 参数，必须锁 17.x
+av==17.0.0
+ctranslate2==4.8.5
+numpy==2.5.4
+tokenizers==0.23.3
+huggingface_hub==0.36.0
+tqdm
+sounddevice
+
+# CUDA 12 运行时库（Windows 必需，提供 cublas64_12.dll / cudnn 等）
+nvidia-cublas-cu12
+nvidia-cudnn-cu12

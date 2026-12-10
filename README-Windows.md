@@ -21,7 +21,7 @@
 | 项目 | 要求 | 说明 |
 |---|---|---|
 | 操作系统 | Windows 10 / 11 64 位 | |
-| Python | **3.11 / 3.12 / 3.15** | 3.15 缺少 `onnxruntime`、`pyyaml` 的 wheel，**必须用 `install-windows.ps1` 安装**；3.11/3.12 可直接 `pip install -r requirements.txt` |
+| Python | **3.11 / 3.12 / 3.15** | 3.15 缺少 `onnxruntime`、`pyyaml` 的 wheel，**必须用 `install-windows.ps1` 安装**；3.11/3.12 可直接 `pip install -r requirements-windows.txt` |
 | ffmpeg | 任意近期版本 | 必需，用于解码 mp4/mkv；需在 `PATH` 中 |
 | 显卡（可选） | NVIDIA，支持 CUDA 12 | 无显卡也能跑，只是慢 |
 | 磁盘 | 至少 10 GB 空闲 | `.venv` 约 1.5 GB，模型 75 MB ~ 3 GB |
@@ -114,7 +114,7 @@ winget install --id Gyan.FFmpeg --exact --accept-package-agreements --accept-sou
 2. 锁定 `av==17.0.0`（`av 18/19` 与 `faster-whisper 1.2.1` 不兼容）
 3. 从 PyPI 源码包复制纯 Python 版 `pyyaml`，绕开 3.15 缺少 wheel、需要 MSVC 编译的问题
 
-> **千万不要**在 Python 3.15 下直接执行 `pip install -r requirements.txt`。
+> **千万不要**在 Python 3.15 下直接执行 `pip install -r requirements-windows.txt`。
 > 那个文件是给 Python 3.11/3.12 的标准安装用的；在 3.15 上会卡在
 > `onnxruntime` / `pyyaml` / `av` 的编译错误上。请统一用上面的脚本。
 
@@ -344,7 +344,7 @@ PowerShell 5.1 读取 UTF-8 文件需要 **BOM**。请用编辑器把 `batchWhis
 
 ### Q5. 安装时反复报 `Failed to build 'av'` / `No matching distribution found for onnxruntime` / `Microsoft Visual C++ 14.0 is required`
 
-说明你直接跑了 `pip install -r requirements.txt`，而当前 Python（多半是 3.15）没有这些包的 wheel。
+说明你直接跑了 `pip install -r requirements-windows.txt`，而当前 Python（多半是 3.15）没有这些包的 wheel。
 请改用安装脚本，它会绕过这些编译/缺 wheel 的问题：
 
 ```powershell
@@ -426,7 +426,7 @@ Remove-Item -Recurse -Force "$env:USERPROFILE\.cache\huggingface"
 | 源码包（`.tar.gz`） | 需要在本机现场编译的原始代码；编译通常需要微软 C++ 编译器（MSVC），最容易失败 |
 | `.venv`（虚拟环境） | 本项目专用的“工具箱”，依赖只装在这里，不污染系统 |
 | `PATH` | 系统查找命令的目录列表；`ffmpeg` 找不到，基本都是 PATH 没配好 |
-| `requirements.txt` | 依赖清单；在 Python 3.15 上不能直接用它安装（见 2.4 的警告） |
+| `requirements-windows.txt` | 依赖清单；在 Python 3.15 上不能直接用它安装（见 2.4 的警告） |
 | `--no-deps` | “只装这个包本身，不要自动装它的依赖” |
 | CUDA / cublas / cuDNN | NVIDIA 的显卡运算库，让模型跑在 GPU 上 |
 | `float16` / `int8` | 数值精度；GPU 用 `float16`，CPU 用 `int8`，更省内存 |
@@ -461,6 +461,6 @@ Remove-Item -Recurse -Force "$env:USERPROFILE\.cache\huggingface"
 ### 不要做的事
 
 - 不要为了本项目再装第二个 Python
-- 在 Python 3.15 下不要执行 `pip install -r requirements.txt`
+- 在 Python 3.15 下不要执行 `pip install -r requirements-windows.txt`
 - 不要手动 `activate` 虚拟环境，脚本会自己处理
 - 不要删除 `.venv` 以外的任何文件（`.venv` 删了重跑安装脚本即可恢复）

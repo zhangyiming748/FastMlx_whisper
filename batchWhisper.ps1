@@ -51,7 +51,7 @@ $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $whisper = Join-Path $scriptDir ".venv\Scripts\whisper-ctranslate2.exe"
 
 if (-not (Test-Path $whisper)) {
-    Write-Error "未找到 $whisper。请先创建 .venv 并安装依赖：py -3.12 -m venv .venv && .venv\Scripts\pip install -r requirements.txt"
+    Write-Error "未找到 $whisper。请先创建 .venv 并安装依赖：py -3.12 -m venv .venv && .venv\Scripts\pip install -r requirements-windows.txt"
     exit 1
 }
 
